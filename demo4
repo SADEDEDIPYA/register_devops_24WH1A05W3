@@ -1,0 +1,48 @@
+pipeline {
+    agent any
+
+    environment {
+        APP_NAME = 'my-app'
+        REGISTRY = 'docker.io/myusername'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                git branch: 'main', url: 'https://github.com/your-repo/my-app.git'
+            }
+        }
+
+        stage('Install & Test') {
+            steps {
+                sh 'npm install'
+                sh 'npm test'
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                sh 'docker build -t $REGISTRY/$APP_NAME:$BUILD_NUMBER .'
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                // Example deployment step
+                sh 'docker run -d -p 8080:8080 $REGISTRY/$APP_NAME:$BUILD_NUMBER'
+            }
+        }
+    }
+
+    post {
+        always {
+            cleanWs() // Clean workspace after build completion
+        }
+        success {
+            echo 'Pipeline completed successfully!'
+        }
+        failure {
+            echo 'Pipeline failed. Check build logs.'
+        }
+    }
+}
